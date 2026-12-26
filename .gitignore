@@ -1,0 +1,21 @@
+# Vivado generated output and local state
+*.jou
+*.log
+*.str
+*.wdb
+*.vcd
+*.dcp
+*.bit
+*.bin
+*.ltx
+*.mmi
+*.pb
+*.wdf
+*.wpc
+*.rst
+*.rpt
+*.cache/
+*.runs/
+*.hw/
+.Xil/
+.ip_user_files/

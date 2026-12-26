@@ -1,0 +1,184 @@
+`timescale 1ns / 1ps
+
+module NODE_9#(
+parameter DATA_WIDTH = 16,
+parameter ImgInW = 4,
+parameter ImgInH = 4,
+parameter W_Fully = 128
+)(
+input [DATA_WIDTH-1:0] A,
+input [6:0] step,
+input [10:0] mask,
+input clk,
+input enable,
+input reset,
+output [DATA_WIDTH-1:0] OUT, //128-bit output
+output reg done = 0
+    );
+
+wire [DATA_WIDTH-1:0] accumulator,add_result ; //store the matrix mult here
+reg  [DATA_WIDTH-1:0] weights [W_Fully-1:0]; //store the weights here
+reg  [DATA_WIDTH-1:0] bias; //store node bias here
+reg  [DATA_WIDTH-1:0] result;
+reg  [DATA_WIDTH-1:0] OUT_bias;
+
+initial begin
+
+weights[0]<=16'b1011000001111111;
+weights[1]<=16'b0001100101000011;
+weights[2]<=16'b1010100111001010;
+weights[3]<=16'b0010111010111111;
+weights[4]<=16'b1011001001000110;
+weights[5]<=16'b1011010001010011;
+weights[6]<=16'b1011011001010101;
+weights[7]<=16'b1011001100111001;
+weights[8]<=16'b0010111100100100;
+weights[9]<=16'b0011000101101001;
+weights[10]<=16'b1011000111110011;
+weights[11]<=16'b0010111011111110;
+weights[12]<=16'b0011001000011000;
+weights[13]<=16'b0011000110010000;
+weights[14]<=16'b0011001111111110;
+weights[15]<=16'b0011001001111111;
+weights[16]<=16'b1011010110000000;
+weights[17]<=16'b1011000100010010;
+weights[18]<=16'b0011001001111000;
+weights[19]<=16'b0011010100011011;
+weights[20]<=16'b0011001100001101;
+weights[21]<=16'b0011010000010010;
+weights[22]<=16'b1011000110111001;
+weights[23]<=16'b1011010100001111;
+weights[24]<=16'b0011100100011010;
+weights[25]<=16'b0011100000010111;
+weights[26]<=16'b1011010101000001;
+weights[27]<=16'b1011010110110000;
+weights[28]<=16'b1011000000100110;
+weights[29]<=16'b1011000001110110;
+weights[30]<=16'b1011000000101000;
+weights[31]<=16'b1011000101011111;
+weights[32]<=16'b0011001010110100;
+weights[33]<=16'b1011001110011100;
+weights[34]<=16'b1011011010010100;
+weights[35]<=16'b1011001100001110;
+weights[36]<=16'b1010110110001010;
+weights[37]<=16'b0011001000101010;
+weights[38]<=16'b0010011100000011;
+weights[39]<=16'b1011000001000100;
+weights[40]<=16'b0010000111000100;
+weights[41]<=16'b0011010010011110;
+weights[42]<=16'b1010101101011101;
+weights[43]<=16'b0011000100110101;
+weights[44]<=16'b0011010000111100;
+weights[45]<=16'b0011000100100101;
+weights[46]<=16'b0010111011011011;
+weights[47]<=16'b0001000111110100;
+weights[48]<=16'b1010111001111000;
+weights[49]<=16'b0011001010011010;
+weights[50]<=16'b0011010010101000;
+weights[51]<=16'b0011000001101011;
+weights[52]<=16'b0011010010101010;
+weights[53]<=16'b1010111110010011;
+weights[54]<=16'b1011001100000110;
+weights[55]<=16'b1010110001111000;
+weights[56]<=16'b0010110100011010;
+weights[57]<=16'b0010110100000000;
+weights[58]<=16'b0010001111100011;
+weights[59]<=16'b1011001010011011;
+weights[60]<=16'b0011001011111111;
+weights[61]<=16'b1011001110100111;
+weights[62]<=16'b1011010010000001;
+weights[63]<=16'b1011001010101001;
+weights[64]<=16'b0011000001001011;
+weights[65]<=16'b1010100101111001;
+weights[66]<=16'b1010111010000111;
+weights[67]<=16'b1010110000010011;
+weights[68]<=16'b0011100111111101;
+weights[69]<=16'b0010000101110001;
+weights[70]<=16'b1011010100110111;
+weights[71]<=16'b1010110110100101;
+weights[72]<=16'b0011010110110101;
+weights[73]<=16'b1010000110001010;
+weights[74]<=16'b1011000111100101;
+weights[75]<=16'b0010111011010000;
+weights[76]<=16'b1011000001000011;
+weights[77]<=16'b1010111101110001;
+weights[78]<=16'b0011000011011010;
+weights[79]<=16'b1001110100100100;
+weights[80]<=16'b1010010111101010;
+weights[81]<=16'b0001110010101100;
+weights[82]<=16'b0010011001111100;
+weights[83]<=16'b1010110101010000;
+weights[84]<=16'b0010010010000001;
+weights[85]<=16'b0011001000011000;
+weights[86]<=16'b1010011011011000;
+weights[87]<=16'b0010011000001001;
+weights[88]<=16'b0010011101011011;
+weights[89]<=16'b1010110011011010;
+weights[90]<=16'b0011000011010110;
+weights[91]<=16'b0010100111010101;
+weights[92]<=16'b1010111101110111;
+weights[93]<=16'b1011000000111010;
+weights[94]<=16'b0010101011011001;
+weights[95]<=16'b1010101101011010;
+weights[96]<=16'b1011001000101101;
+weights[97]<=16'b0010100100111011;
+weights[98]<=16'b1010011000010010;
+weights[99]<=16'b0011000011110101;
+weights[100]<=16'b1010111101111000;
+weights[101]<=16'b0011000001110001;
+weights[102]<=16'b1011000100011111;
+weights[103]<=16'b1011000000111110;
+weights[104]<=16'b1010100101000111;
+weights[105]<=16'b1010011100000011;
+weights[106]<=16'b0011000101010100;
+weights[107]<=16'b0010111110100000;
+weights[108]<=16'b0001000000011010;
+weights[109]<=16'b1010100110001101;
+weights[110]<=16'b0010110001011101;
+weights[111]<=16'b1010100000001111;
+weights[112]<=16'b1011001001000001;
+weights[113]<=16'b1010010101001100;
+weights[114]<=16'b1010101001000010;
+weights[115]<=16'b0010110001100001;
+weights[116]<=16'b1010000011110111;
+weights[117]<=16'b1010101110011100;
+weights[118]<=16'b0011010000001001;
+weights[119]<=16'b0010110101110010;
+weights[120]<=16'b0011010111010001;
+weights[121]<=16'b0011010100100011;
+weights[122]<=16'b1010011100101101;
+weights[123]<=16'b0010100110010110;
+weights[124]<=16'b1011000010000010;
+weights[125]<=16'b0010111001111100;
+weights[126]<=16'b0011001011000111;
+weights[127]<=16'b1010011011100100;
+
+bias<=16'b1010010101100110;
+
+   end
+
+
+ //MAIN SYNCHRONOUS c BLOCK
+always @ ( posedge clk )
+  begin 
+  if (reset || ~enable) begin
+     result = 0;
+ end
+ else if( enable )
+     begin
+     if( step == W_Fully-1 )
+         begin
+             OUT_bias = accumulator;
+             done <= 1;
+         end
+       result = accumulator ;
+     end
+     
+ end
+ 
+  
+  floatMult mult9_fuuly (.floatA(A), .floatB(weights[step]) , .product(add_result));
+  floatAdd Add9_fully (.mask(mask), .floatA(add_result), .floatB(result) , .sum(accumulator));
+  floatAdd Add9_fully_bias (.mask(mask), .floatA(OUT_bias), .floatB(bias) , .sum(OUT));
+
+endmodule
